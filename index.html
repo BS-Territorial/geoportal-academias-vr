@@ -32,17 +32,18 @@ button{font:inherit;color:inherit}
 #top svg{flex:none}
 #top .t{display:flex;flex-direction:column}
 #top .k{color:var(--cob2);font-size:12px;font-weight:600}
-#top h1{font-size:clamp(17px,2.2vw,24px);line-height:1.15}
-#top .sp{flex:1}
-#kpis{display:flex;gap:22px}
+#top h1{font-size:clamp(17px,1.7vw,24px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .sp{flex:1}#top{gap:10px}
+#kpis{display:flex;gap:18px}#kpis span{white-space:nowrap}
 #kpis div{display:flex;flex-direction:column;align-items:flex-end}
-#kpis b{font-family:Montserrat;font-size:20px;color:#fff}
+#kpis b{font-family:Montserrat;font-size:18px;color:#fff}
 #kpis span{font-size:12px;color:var(--mut)}
 </style>
 <header id="top" class="glass">
   <svg width="40" height="45" viewBox="0 0 200 224" aria-label="BS Territorial"><polygon points="100,6 194,58 194,166 100,218 6,166 6,58" fill="#136F63"/><polyline points="194,58 100,6 6,58" fill="none" stroke="#D2693C" stroke-width="12" stroke-linejoin="round"/><text x="100" y="128" text-anchor="middle" font-family="Montserrat,Arial" font-weight="800" font-size="78" fill="#fff">BS</text><text x="100" y="164" text-anchor="middle" font-family="Inter,Arial" font-weight="600" font-size="19" fill="#fff">TERRITORIAL</text></svg>
   <div class="t"><span class="k">Geoportal · Estudo de localização</span><h1>Onde abrir a próxima academia em Volta Redonda</h1></div>
   <div class="sp"></div>
+  <a id="pdf" href="relatorio-academias-vr.pdf" target="_blank" rel="noopener" aria-label="Abrir o relatório em PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></svg>Relatório</a>
   <button id="home" aria-label="Voltar à capa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Início</button>
   <div id="kpis">
     <div><b data-n="261563">0</b><span>moradores analisados</span></div>
@@ -110,8 +111,8 @@ button{font:inherit;color:inherit}
 #card button{border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;width:36px;height:36px}
 #dica{position:fixed;left:16px;bottom:40px;z-index:3;font-size:12px;color:var(--mut);padding:8px 12px;border-radius:10px}
 @media(max-width:900px){#card{bottom:auto;top:96px;flex-wrap:wrap;gap:12px}#dica{display:none}}
-#home{height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:0 14px;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;flex:none}
-#home:hover,#home:focus-visible{background:rgba(255,255,255,.14);outline:none}
+#home,#pdf{height:44px;text-decoration:none;color:var(--ink);border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:0 14px;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;flex:none}
+#home:hover,#home:focus-visible,#pdf:hover,#pdf:focus-visible{background:rgba(255,255,255,.14);outline:none}
 #intro .bt{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 #intro #tut{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);box-shadow:none}
 #spot{position:fixed;z-index:30;border-radius:16px;box-shadow:0 0 0 9999px rgba(2,10,13,.72),0 0 0 2px #F0A273,0 0 30px rgba(240,162,115,.6);pointer-events:none;transition:all .45s cubic-bezier(.2,.8,.2,1);display:none}
@@ -158,7 +159,7 @@ button{font:inherit;color:inherit}
 .maplibregl-popup-tip{border-top-color:rgba(6,20,25,.95)!important;border-bottom-color:rgba(6,20,25,.95)!important}
 .pp b{font-family:Montserrat;font-size:15px}.pp table{border-collapse:collapse;margin-top:6px}.pp td{padding:1px 0}.pp td+td{text-align:right;padding-left:14px;color:#fff}
 .maplibregl-ctrl-group{background:var(--pan)!important}.maplibregl-ctrl-group button span{filter:invert(1)}
-@media(max-width:900px){#kpis{display:none}#left{top:auto;bottom:40px;width:auto;right:16px;max-height:38%}#right{top:auto;bottom:40px;left:16px;width:auto;max-height:45%}#right:not(.col)~#left{display:none}#top h1{font-size:16px}}
+@media(max-width:1560px){#kpis div:nth-child(3){display:none}}@media(max-width:1180px){#kpis{display:none}}@media(max-width:900px){#kpis{display:none}#pdf,#home{padding:0 10px;font-size:0;gap:0}#left{top:auto;bottom:40px;width:auto;right:16px;max-height:38%}#right{top:auto;bottom:40px;left:16px;width:auto;max-height:45%}#right:not(.col)~#left{display:none}#top h1{font-size:16px}}
 </style>
 <button class="tab glass" id="tabR" aria-label="Mostrar ranking e simulador">‹ Ranking e simulador</button>
 <button class="tab glass" id="tabL" aria-label="Mostrar cenários">Cenários ›</button>
@@ -174,6 +175,7 @@ button{font:inherit;color:inherit}
     <h2>Jardim Amália, Barreira Cravo e Aero Clube lideram o potencial para uma nova academia</h2>
     <p>Cruzamos 739 setores censitários, 63 academias concorrentes, 207 geradores de fluxo e 43 mil trechos de rua para responder onde a demanda é alta, a renda é compatível e a concorrência ainda está longe.</p>
     <div class="bt"><button id="go">Explorar o mapa</button><button id="tut">Ver tutorial (1 min)</button></div>
+    <p style="margin-top:16px;font-size:15px"><a href="relatorio-academias-vr.pdf" target="_blank" rel="noopener" style="color:#F0A273;font-weight:600">Abrir o relatório completo (PDF) →</a></p>
     <div id="prog">Carregando dados…</div>
   </div>
 </section>
