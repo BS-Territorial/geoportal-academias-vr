@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geoportal BS Territorial · Academias em Volta Redonda</title>
+<meta name="claude:search" content="Geoportal interativo de geomarketing em mapa 3D escuro, mostrando onde abrir uma nova academia em Volta Redonda (RJ). Alterne cenários de potencial, tempo a pé, renda, concorrência e fluxo, clique no ranking de bairros e ajuste os pesos do índice ao vivo. Painel tipo WebGIS ou dashboard cartográfico de estudo de localização.">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="description" content="Geoportal BS Territorial: estudo de localização para uma nova academia em Volta Redonda (RJ).">
+<meta property="og:title" content="Onde abrir a próxima academia em Volta Redonda · BS Territorial">
+<meta property="og:description" content="Geoportal interativo: potencial por bairro, tempo a pé, renda, concorrência e fluxo.">
+<meta property="og:image" content="https://brunoasrocha.github.io/geoportal-academias-vr/og.jpg">
+<meta property="og:url" content="https://brunoasrocha.github.io/geoportal-academias-vr/">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#061419;--pan:rgba(8,28,34,.82);--line:rgba(230,238,236,.12);--ink:#E6EEEC;--mut:#9DB3AF;--pet:#136F63;--cob:#D2693C;--cob2:#F0A273}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,.big{font-family:Montserrat,Inter,sans-serif;margin:0}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#map{position:fixed;inset:0}
+.glass{background:var(--pan);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#top{position:fixed;top:16px;left:16px;right:16px;display:flex;gap:14px;align-items:center;padding:12px 18px;z-index:5}
+#top svg{flex:none}
+#top .t{display:flex;flex-direction:column}
+#top .k{color:var(--cob2);font-size:12px;font-weight:600}
+#top h1{font-size:clamp(17px,2.2vw,24px);line-height:1.15}
+#top .sp{flex:1}
+#kpis{display:flex;gap:22px}
+#kpis div{display:flex;flex-direction:column;align-items:flex-end}
+#kpis b{font-family:Montserrat;font-size:20px;color:#fff}
+#kpis span{font-size:12px;color:var(--mut)}
+</style>
+<header id="top" class="glass">
+  <svg width="40" height="45" viewBox="0 0 200 224" aria-label="BS Territorial"><polygon points="100,6 194,58 194,166 100,218 6,166 6,58" fill="#136F63"/><polyline points="194,58 100,6 6,58" fill="none" stroke="#D2693C" stroke-width="12" stroke-linejoin="round"/><text x="100" y="128" text-anchor="middle" font-family="Montserrat,Arial" font-weight="800" font-size="78" fill="#fff">BS</text><text x="100" y="164" text-anchor="middle" font-family="Inter,Arial" font-weight="600" font-size="19" fill="#fff">TERRITORIAL</text></svg>
+  <div class="t"><span class="k">Geoportal · Estudo de localização</span><h1>Onde abrir a próxima academia em Volta Redonda</h1></div>
+  <div class="sp"></div>
+  <button id="home" aria-label="Voltar à capa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Início</button>
+  <div id="kpis">
+    <div><b data-n="261563">0</b><span>moradores analisados</span></div>
+    <div><b data-n="63">0</b><span>academias concorrentes</span></div>
+    <div><b data-n="207">0</b><span>geradores de fluxo</span></div>
+    <div><b data-n="27300" style="color:var(--cob2)">0</b><span>pessoas em vazios</span></div>
+  </div>
+</header>
+
+<style>
+#left{position:fixed;top:104px;left:16px;width:340px;max-height:calc(100% - 140px);overflow:auto;padding:18px;z-index:4}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+#tabs button{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;min-height:44px;transition:.2s}
+#tabs button:hover{background:rgba(255,255,255,.09)}
+#tabs button.on{background:linear-gradient(135deg,var(--pet),#0B4A42);border-color:transparent;box-shadow:0 6px 20px rgba(19,111,99,.45)}
+#tabs button:first-child{grid-column:1/-1}
+#tabs b{display:block;font-size:14px}#tabs small{color:var(--mut);font-size:12px}#tabs .on small{color:#CFE6E1}
+#info h2{font-size:19px;line-height:1.2;margin-bottom:6px}
+#info p{color:#C9D7D4;font-size:14px;margin:0 0 12px}
+.leg{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}
+.ramp{height:10px;border-radius:6px}
+.lr{display:flex;justify-content:space-between}
+.sw{display:flex;align-items:center;gap:8px}.sw i{width:22px;height:6px;border-radius:3px;flex:none}
+</style>
+<aside id="left" class="glass">
+  <button class="hide" id="hideL" aria-label="Recolher painel de cenários" title="Recolher">‹</button>
+  <nav id="tabs"></nav>
+  <div id="info"></div>
+</aside>
+
+<style>
+#right{position:fixed;top:104px;right:16px;width:330px;max-height:calc(100% - 140px);overflow:auto;padding:18px;z-index:4}
+#right h3{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+#right h3 small{font-family:Inter;font-weight:400;color:var(--mut);font-size:12px}
+.rk{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;cursor:pointer;transition:.2s;border:1px solid transparent;min-height:44px;width:100%;background:none;text-align:left}
+.rk:hover,.rk:focus-visible{background:rgba(255,255,255,.06);border-color:var(--line);outline:none}
+.rk .n{width:34px;height:34px;border-radius:9px;background:var(--cob);display:grid;place-items:center;font-family:Montserrat;font-weight:800}
+.rk .nm{font-weight:600;line-height:1.2}.rk .nm small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.rk .v{font-family:Montserrat;font-weight:800;font-size:20px;color:#7FD1C1}
+.bar{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--pet),var(--cob));margin-top:4px}
+#sim{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.sl{display:grid;grid-template-columns:1fr 44px;gap:4px 10px;align-items:center;margin:8px 0;font-size:13px}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--cob);height:28px}
+.sl b{text-align:right;color:#fff}
+#right,#left{transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+#right.col{transform:translateX(calc(100% + 32px));opacity:0;pointer-events:none}
+#left.col{transform:translateX(calc(-100% - 32px));opacity:0;pointer-events:none}
+.hide{position:absolute;top:12px;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);cursor:pointer;display:grid;place-items:center;font-size:18px;line-height:1}
+.hide:hover,.hide:focus-visible{background:rgba(255,255,255,.14);outline:none}
+#right .hide{right:12px}#left .hide{right:12px}
+.tab{position:fixed;top:120px;z-index:4;padding:12px 14px;border-radius:14px;cursor:pointer;font-weight:600;font-size:13px;display:none;align-items:center;gap:8px;min-height:44px}
+.tab.on{display:flex}
+#tabR{right:16px}#tabL{left:16px}
+#right>h3{padding-right:44px}
+#tabs{margin-top:34px}
+#busca{display:flex;gap:8px;margin:0 0 14px}
+#busca input{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);padding:0 12px;font:16px Inter}
+#busca input:focus{outline:2px solid var(--cob);outline-offset:1px}
+#limpa{height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);padding:0 12px;cursor:pointer;font-size:13px}
+.rk.sel{background:rgba(210,105,60,.16);border-color:rgba(240,162,115,.6)}
+#card{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:4;padding:14px 18px;display:none;gap:22px;align-items:center;max-width:calc(100% - 32px)}
+#card.on{display:flex}
+#card h4{margin:0;font:800 19px Montserrat;color:#fff}#card small{color:var(--cob2);font-weight:600;font-size:12px}
+#card div.m{display:flex;flex-direction:column}#card div.m b{font:800 18px Montserrat;color:#fff}#card div.m span{font-size:12px;color:var(--mut)}
+#card button{border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;width:36px;height:36px}
+#dica{position:fixed;left:16px;bottom:40px;z-index:3;font-size:12px;color:var(--mut);padding:8px 12px;border-radius:10px}
+@media(max-width:900px){#card{bottom:auto;top:96px;flex-wrap:wrap;gap:12px}#dica{display:none}}
+#home{height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:0 14px;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;flex:none}
+#home:hover,#home:focus-visible{background:rgba(255,255,255,.14);outline:none}
+#intro .bt{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#intro #tut{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);box-shadow:none}
+#spot{position:fixed;z-index:30;border-radius:16px;box-shadow:0 0 0 9999px rgba(2,10,13,.72),0 0 0 2px #F0A273,0 0 30px rgba(240,162,115,.6);pointer-events:none;transition:all .45s cubic-bezier(.2,.8,.2,1);display:none}
+#tip{position:fixed;z-index:31;width:min(380px,calc(100% - 32px));padding:20px;display:none;transition:top .45s,left .45s}
+#tip .st{color:var(--cob2);font-size:12px;font-weight:600}
+#tip h3{font:800 20px Montserrat;margin:4px 0 8px}
+#tip p{margin:0 0 14px;color:#C9D7D4;font-size:14px}
+#tip .nav{display:flex;gap:8px;justify-content:space-between;align-items:center}#tip .nav span{display:flex;gap:8px}#tip .nav button{white-space:nowrap}
+#tip .nav button{height:42px;border-radius:11px;padding:0 16px;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:600}
+#tip .nav .nx{background:linear-gradient(135deg,var(--cob),#B4502A);border:0}
+#tip .nav .sk{background:none;border:0;color:var(--mut);padding:0 4px}
+.mice{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
+.mice div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-size:12px;color:#C9D7D4;line-height:1.3}
+.mice svg{display:block;margin:0 auto 6px}
+.mice .hl{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{fill:#D2693C;opacity:1}50%{fill:#FFB27A;opacity:.55}}
+.mice .ar{animation:slide 1.6s ease-in-out infinite}
+@keyframes slide{0%,100%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+#reset{margin-top:6px;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:40px}
+</style>
+<aside id="right" class="glass">
+  <button class="hide" id="hideR" aria-label="Recolher painel do ranking" title="Recolher">›</button>
+  <h3>Ranking de bairros <small>índice 0–100</small></h3>
+  <div id="busca"><input id="q" list="lista" placeholder="Buscar qualquer bairro…" aria-label="Buscar bairro" autocomplete="off"><datalist id="lista"></datalist><button id="limpa">Limpar</button></div>
+  <div id="rank"></div>
+  <div id="sim">
+    <h3>Simulador do índice <small>arraste os pesos</small></h3>
+    <div id="sliders"></div>
+    <button id="reset">Restaurar pesos do estudo</button>
+  </div>
+</aside>
+
+<style>
+#intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(1200px 600px at 30% 30%,rgba(19,111,99,.55),transparent),radial-gradient(900px 500px at 80% 80%,rgba(210,105,60,.35),transparent),#041015;transition:opacity .8s}
+#intro.off{opacity:0;pointer-events:none}
+#intro .c{max-width:720px;padding:32px;text-align:left}
+#intro .k{color:var(--cob2);font-weight:600}
+#intro h2{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:10px 0 16px}
+#intro p{color:#C9D7D4;font-size:17px;max-width:58ch}
+#intro button{margin-top:22px;background:linear-gradient(135deg,var(--cob),#B4502A);border:0;border-radius:14px;padding:14px 26px;font-weight:700;font-size:16px;cursor:pointer;min-height:48px;box-shadow:0 12px 30px rgba(210,105,60,.4)}
+#prog{margin-top:14px;color:var(--mut);font-size:13px}
+#foot{position:fixed;bottom:10px;left:16px;right:16px;font-size:12px;color:var(--mut);z-index:3;text-align:center;text-shadow:0 1px 4px #000}
+.maplibregl-popup-content{background:rgba(6,20,25,.95);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:13px/1.45 Inter}
+.maplibregl-popup-tip{border-top-color:rgba(6,20,25,.95)!important;border-bottom-color:rgba(6,20,25,.95)!important}
+.pp b{font-family:Montserrat;font-size:15px}.pp table{border-collapse:collapse;margin-top:6px}.pp td{padding:1px 0}.pp td+td{text-align:right;padding-left:14px;color:#fff}
+.maplibregl-ctrl-group{background:var(--pan)!important}.maplibregl-ctrl-group button span{filter:invert(1)}
+@media(max-width:900px){#kpis{display:none}#left{top:auto;bottom:40px;width:auto;right:16px;max-height:38%}#right{top:auto;bottom:40px;left:16px;width:auto;max-height:45%}#right:not(.col)~#left{display:none}#top h1{font-size:16px}}
+</style>
+<button class="tab glass" id="tabR" aria-label="Mostrar ranking e simulador">‹ Ranking e simulador</button>
+<button class="tab glass" id="tabL" aria-label="Mostrar cenários">Cenários ›</button>
+<div id="spot"></div>
+<div id="tip" class="glass" role="dialog" aria-live="polite"></div>
+<div id="card" class="glass" role="status" aria-live="polite"></div>
+<div id="dica" class="glass">Botão do meio do mouse: girar e inclinar · Botão esquerdo: mover · Roda: zoom</div>
+<div id="map" aria-label="Mapa 3D de Volta Redonda"></div>
+<div id="foot">Estudo demonstrativo BS Territorial · Dados: IBGE Censo 2022, levantamento BS Territorial (2025) · Sistema viário © colaboradores do OpenStreetMap · contato.bsterritorial@gmail.com</div>
+<section id="intro">
+  <div class="c">
+    <div class="k">BS Territorial · Inteligência territorial</div>
+    <h2>Jardim Amália, Barreira Cravo e Aero Clube lideram o potencial para uma nova academia</h2>
+    <p>Cruzamos 739 setores censitários, 63 academias concorrentes, 207 geradores de fluxo e 43 mil trechos de rua para responder onde a demanda é alta, a renda é compatível e a concorrência ainda está longe.</p>
+    <div class="bt"><button id="go">Explorar o mapa</button><button id="tut">Ver tutorial (1 min)</button></div>
+    <div id="prog">Carregando dados…</div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('pt-BR');
+const W0={d:30,r:25,c:30,f:15}; let W={...W0};
+const SC=[
+ {id:'pot',t:'Potencial 3D',s:'Índice de oportunidade',h:'Onde abrir: o índice de potencial',p:'Cada setor urbano recebe uma nota de 0 a 100 que combina demanda (densidade), renda, distância da concorrência e fluxo de pessoas. A altura e a cor mostram a nota: quanto mais alto e cobre, maior o potencial.'},
+ {id:'tempo',t:'Tempo a pé',s:'Até a academia mais próxima',h:'Quem está longe de uma academia',p:'Cada rua tem a cor do tempo de caminhada, pelo caminho mínimo da malha viária, até a academia concorrente mais próxima (80 m/min). Contornos cobre marcam os vazios: setores densos, de renda B/C, a mais de 1 km.'},
+ {id:'renda',t:'Renda',s:'Renda média do responsável',h:'Poder de compra por setor',p:'Renda média mensal do responsável pelo domicílio (Censo 2022). A Zona Centro-Sul — Aterrado, Jardim Amália, Jardim Belvedere e Laranjal — concentra o maior poder de compra.'},
+ {id:'conc',t:'Concorrência',s:'Academias diretas',h:'Onde o mercado já está disputado',p:'Mapa de calor das 63 academias de musculação de baixo custo mapeadas. As manchas quentes em Retiro, Vila Santa Cecília, Aterrado e Santo Agostinho indicam saturação.'},
+ {id:'fluxo',t:'Fluxo',s:'Polos de circulação',h:'Onde as pessoas circulam',p:'Comércio, ensino, saúde, serviços e transporte, ponderados de 1 a 3. O eixo Vila Santa Cecília – Aterrado – Centro e a Avenida Beira-Rio concentram o maior fluxo.'}];
+const LEG={
+ pot:'<div class="ramp" style="background:linear-gradient(90deg,#0B3C36,#136F63,#4C9586,#E6A87F,#D2693C)"></div><div class="lr"><span>menor potencial</span><span>maior</span></div>',
+ tempo:[['#1F7A5C','até 5 min'],['#6FB07C','5 a 10 min'],['#D8C25A','10 a 15 min'],['#E8893C','15 a 20 min'],['#C2421E','mais de 20 min']].map(([c,t])=>`<div class="sw"><i style="background:${c}"></i>${t}</div>`).join('')+'<div class="sw"><i style="background:none;border:2px solid #F0A273;height:10px"></i>vazio de atendimento</div>',
+ renda:[['#9C4321','Classe B — acima de R$ 6 mil'],['#E09062','Classe C — R$ 2,5 a 6 mil'],['#F4DEC8','Classes D/E — até R$ 2,5 mil']].map(([c,t])=>`<div class="sw"><i style="background:${c};height:12px"></i>${t}</div>`).join(''),
+ conc:'<div class="ramp" style="background:linear-gradient(90deg,rgba(243,220,198,.3),#ECB68C,#DB7D4F,#B45028,#5E2410)"></div><div class="lr"><span>menos academias</span><span>mais</span></div><div class="sw"><i style="background:#fff;width:8px;height:8px;border-radius:50%"></i>academia concorrente</div>',
+ fluxo:'<div class="ramp" style="background:linear-gradient(90deg,rgba(205,228,222,.3),#96C7BC,#3C9686,#136F63,#7FF0D8)"></div><div class="lr"><span>menos fluxo</span><span>mais</span></div>'};
+$('#tabs').innerHTML=SC.map(s=>`<button data-id="${s.id}"><b>${s.t}</b><small>${s.s}</small></button>`).join('');
+const SL=[['d','Demanda (densidade)'],['r','Renda'],['c','Concorrência distante'],['f','Fluxo de pessoas']];
+$('#sliders').innerHTML=SL.map(([k,t])=>`<label class="sl" for="w-${k}"><span>${t}</span><b id="v-${k}">${W[k]}%</b><input type="range" id="w-${k}" min="0" max="60" step="5" value="${W[k]}"></label>`).join('');
+
+/* contadores */
+function count(){document.querySelectorAll('#kpis b').forEach(b=>{const n=+b.dataset.n,t0=performance.now();const st=t=>{const p=Math.min(1,(t-t0)/1400);b.textContent=fmt(n*(1-(1-p)**3));if(p<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}
+
+/* mapa */
+const map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#061419'}}]},
+ center:[-44.10,-22.52],zoom:11.3,pitch:55,bearing:-18,maxPitch:75,antialias:true,attributionControl:false});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+const names=['setores','vias','bairros','academias','geradores','limite','rio'];
+let D={},got=0;
+Promise.all(names.map(n=>fetch('data/'+n+'.json').then(r=>r.text()).then(t=>{got+=t.length;$('#prog').textContent='Carregando dados… '+(got/1048576).toFixed(1)+' MB';D[n]=JSON.parse(t)}))).then(()=>{$('#prog').textContent='Pronto.';if(map.loaded())build();else map.on('load',build)}).catch(e=>{$('#prog').textContent='Não foi possível carregar os dados.'});
+
+function recompute(){
+  const S=W.d+W.r+W.c+W.f||1, agg={};
+  for(const f of D.setores.features){const p=f.properties;
+    if(p.cd==null){p.i=null;continue}
+    p.i=Math.round(1000*(W.d*p.cd+W.r*p.cr+W.c*p.cc+W.f*p.cf)/S)/10;
+    const a=agg[p.b]||(agg[p.b]={pop:0,ip:0});a.pop+=p.pop;a.ip+=p.i*p.pop}
+  ALL=Object.entries(agg).filter(([,a])=>a.pop>=1000).map(([b,a])=>({b,pop:a.pop,i:a.ip/a.pop})).sort((x,y)=>y.i-x.i);
+  RK=ALL.slice(0,5);
+  const src=map.getSource('setores');if(src)src.setData(D.setores);
+  const top=RK.map(r=>r.b);if(map.getLayer('top'))map.setFilter('top',['in',['get','b'],['literal',top]]);
+  drawRank(); if(SEL)card(SEL)}
+let RK=[],ALL=[],SEL=null;
+const BB={};
+function drawRank(){const mx=RK[0]?.i||1;
+  $('#rank').innerHTML=RK.map((r,k)=>`<button class="rk${r.b===SEL?' sel':''}" data-b="${esc(r.b)}"><span class="n">${k+1}</span><span class="nm">${esc(r.b)}<small>${fmt(r.pop)} moradores</small><div class="bar" style="width:${(100*r.i/mx).toFixed(0)}%"></div></span><span class="v">${r.i.toFixed(1).replace('.',',')}</span></button>`).join('')}
+
+function build(){
+  for(const f of D.bairros.features){let x0=180,y0=90,x1=-180,y1=-90;const walk=c=>typeof c[0]==='number'?(x0=Math.min(x0,c[0]),y0=Math.min(y0,c[1]),x1=Math.max(x1,c[0]),y1=Math.max(y1,c[1])):c.forEach(walk);walk(f.geometry.coordinates);BB[f.properties.b]=[[x0,y0],[x1,y1]]}
+  const add=(id,data)=>map.addSource(id,{type:'geojson',data});
+  names.forEach(n=>add(n,D[n]));
+  map.addLayer({id:'lim-f',type:'fill',source:'limite',paint:{'fill-color':'#0B2229'}});
+  map.addLayer({id:'rio',type:'fill',source:'rio',paint:{'fill-color':'#1E5D73','fill-opacity':.9}});
+  map.addLayer({id:'base',type:'fill',source:'setores',filter:['>',['get','pop'],0],paint:{'fill-color':'#12323A','fill-outline-color':'#0B2229'}});
+  map.addLayer({id:'renda',type:'fill',source:'setores',filter:['all',['>',['get','pop'],0],['has','renda']],layout:{visibility:'none'},paint:{'fill-color':['step',['coalesce',['get','renda'],0],'#F4DEC8',2500,'#E09062',6000,'#9C4321'],'fill-opacity':.9,'fill-outline-color':'#061419'}});
+  map.addLayer({id:'pot',type:'fill-extrusion',source:'setores',filter:['!=',['get','i'],null],paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','i'],0],30,'#0B3C36',45,'#136F63',54,'#4C9586',62,'#E6A87F',70,'#D2693C',80,'#FF8A4C'],'fill-extrusion-height':['*',['max',0,['-',['coalesce',['get','i'],0],25]],28],'fill-extrusion-opacity':.92,'fill-extrusion-vertical-gradient':true}});
+  map.addLayer({id:'bairros',type:'line',source:'bairros',paint:{'line-color':'#E6EEEC','line-opacity':.18,'line-width':.6}});
+  map.addLayer({id:'vias',type:'line',source:'vias',layout:{visibility:'none','line-cap':'round'},paint:{'line-color':['match',['get','f'],1,'#1F7A5C',2,'#6FB07C',3,'#D8C25A',4,'#E8893C','#C2421E'],'line-width':['interpolate',['linear'],['zoom'],11,.6,15,2.4],'line-opacity':.95}});
+  map.addLayer({id:'vazio',type:'line',source:'setores',filter:['==',['get','vazio'],1],layout:{visibility:'none'},paint:{'line-color':'#F0A273','line-width':2,'line-blur':.5}});
+  map.addLayer({id:'hconc',type:'heatmap',source:'academias',layout:{visibility:'none'},paint:{'heatmap-radius':['interpolate',['linear'],['zoom'],10,18,14,60],'heatmap-intensity':1.1,'heatmap-opacity':.9,'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(0,0,0,0)',.15,'rgba(243,220,198,.35)',.35,'#ECB68C',.6,'#DB7D4F',.85,'#B45028',1,'#FFD2B8']}});
+  map.addLayer({id:'hflux',type:'heatmap',source:'geradores',layout:{visibility:'none'},paint:{'heatmap-weight':['get','p'],'heatmap-radius':['interpolate',['linear'],['zoom'],10,16,14,55],'heatmap-intensity':.9,'heatmap-opacity':.9,'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(0,0,0,0)',.15,'rgba(205,228,222,.3)',.35,'#96C7BC',.6,'#3C9686',.85,'#136F63',1,'#7FF0D8']}});
+  map.addLayer({id:'acad',type:'circle',source:'academias',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,1.6,15,4.5],'circle-color':'#FFFFFF','circle-stroke-color':'#061419','circle-stroke-width':.8,'circle-opacity':.9}});
+  map.addLayer({id:'ger',type:'circle',source:'geradores',layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,1.2,15,4],'circle-color':'#7FF0D8','circle-opacity':.85}});
+  map.addLayer({id:'top',type:'line',source:'bairros',filter:['in',['get','b'],['literal',[]]],paint:{'line-color':'#FF9A5C','line-width':2.4,'line-blur':.6}});
+  map.addLayer({id:'lim',type:'line',source:'limite',paint:{'line-color':'#7FD1C1','line-width':1.4,'line-opacity':.7}});
+  map.addLayer({id:'sel-glow',type:'line',source:'bairros',filter:['==',['get','b'],''],paint:{'line-color':'#FFB27A','line-width':14,'line-blur':10,'line-opacity':.75}});
+  map.addLayer({id:'sel-line',type:'line',source:'bairros',filter:['==',['get','b'],''],paint:{'line-color':'#FFE2C9','line-width':2.6}});
+  const names2=D.bairros.features.map(f=>f.properties.b).filter((v,i,a)=>v&&a.indexOf(v)===i).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  $('#lista').innerHTML=names2.map(n=>`<option value="${esc(n)}"></option>`).join('');
+  map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:['pot','base','renda'].filter(l=>map.getLayoutProperty(l,'visibility')!=='none')})[0];if(f)select(f.properties.b,false)});
+  recompute(); show('pot');
+  const pop=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:10});
+  const hov=e=>{const p=e.features[0].properties;map.getCanvas().style.cursor='pointer';
+    const v=x=>x==null||x==='null'?'—':x;
+    pop.setLngLat(e.lngLat).setHTML(`<div class="pp"><b>${esc(p.b)}</b><table>
+    <tr><td>Índice de potencial</td><td>${p.i==null||p.i==='null'?'fora do índice':String(p.i).replace('.',',')}</td></tr>
+    <tr><td>Moradores</td><td>${fmt(p.pop)}</td></tr>
+    <tr><td>Renda média</td><td>${p.renda?'R$ '+fmt(p.renda):'—'}</td></tr>
+    <tr><td>Tempo a pé até academia</td><td>${v(p.tmin)} min</td></tr>
+    <tr><td>Academias a 800 m</td><td>${v(p.sat800)}</td></tr></table></div>`).addTo(map)};
+  ['pot','base','renda'].forEach(l=>{map.on('mousemove',l,hov);map.on('mouseleave',l,()=>{pop.remove();map.getCanvas().style.cursor=''})});
+}
+const POTC=['interpolate',['linear'],['coalesce',['get','i'],0],30,'#0B3C36',45,'#136F63',54,'#4C9586',62,'#E6A87F',70,'#D2693C',80,'#FF8A4C'];
+function card(b){
+  let pop=0,r=0,rp=0,t=0,tp=0;
+  for(const f of D.setores.features){const p=f.properties;if(p.b!==b||!(p.pop>0))continue;pop+=p.pop;if(p.renda){r+=p.renda*p.pop;rp+=p.pop}if(p.tmin!=null){t+=p.tmin*p.pop;tp+=p.pop}}
+  const k=ALL.findIndex(x=>x.b===b),it=ALL[k];
+  $('#card').innerHTML=`<div><small>${k>=0?k+1+'º de '+ALL.length+' bairros':'fora do ranking (menos de 1.000 moradores no índice)'}</small><h4>${esc(b)}</h4></div>
+   <div class="m"><b>${it?it.i.toFixed(1).replace('.',','):'—'}</b><span>índice</span></div>
+   <div class="m"><b>${fmt(pop)}</b><span>moradores</span></div>
+   <div class="m"><b>${rp?'R$ '+fmt(r/rp):'—'}</b><span>renda média</span></div>
+   <div class="m"><b>${tp?(t/tp).toFixed(0)+' min':'—'}</b><span>a pé até academia</span></div>
+   <button id="fecha" aria-label="Fechar destaque">×</button>`;
+  $('#card').classList.add('on');$('#fecha').onclick=clearSel}
+function select(b,fly=true){
+  if(!b||!BB[b])return;SEL=b;$('#q').value=b;
+  ['sel-glow','sel-line'].forEach(l=>map.setFilter(l,['==',['get','b'],b]));
+  map.setPaintProperty('pot','fill-extrusion-color',['case',['==',['get','b'],b],POTC,'#0E2A30']);
+  map.setPaintProperty('renda','fill-opacity',['case',['==',['get','b'],b],.95,.25]);
+  map.setPaintProperty('base','fill-color',['case',['==',['get','b'],b],'#1F5560','#12323A']);
+  drawRank();card(b);
+  if(fly)map.fitBounds(BB[b],{padding:{top:150,bottom:140,left:$('#left').classList.contains('col')?60:380,right:$('#right').classList.contains('col')?60:380},pitch:60,bearing:map.getBearing()-20,duration:1800,maxZoom:15.4})}
+function clearSel(){SEL=null;$('#q').value='';
+  ['sel-glow','sel-line'].forEach(l=>map.setFilter(l,['==',['get','b'],'']));
+  map.setPaintProperty('pot','fill-extrusion-color',POTC);map.setPaintProperty('renda','fill-opacity',.9);map.setPaintProperty('base','fill-color','#12323A');
+  $('#card').classList.remove('on');drawRank()}
+function show(id){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+  const s=SC.find(x=>x.id===id);$('#info').innerHTML=`<h2>${s.h}</h2><p>${s.p}</p><div class="leg">${LEG[id]}</div>`;
+  if(!map.getLayer('pot'))return;
+  const vis={pot:['pot','top'],tempo:['vias','vazio'],renda:['renda'],conc:['hconc'],fluxo:['hflux','ger']};
+  ['pot','top','vias','vazio','renda','hconc','hflux','ger'].forEach(l=>map.setLayoutProperty(l,'visibility',vis[id].includes(l)?'visible':'none'));
+  map.setLayoutProperty('acad','visibility',id==='fluxo'?'none':'visible');
+  map.easeTo({pitch:id==='pot'?58:id==='tempo'?30:15,duration:900});
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.id)});
+$('#rank').addEventListener('click',e=>{const b=e.target.closest('.rk');if(b)select(b.dataset.b)});
+$('#q').addEventListener('change',e=>select(e.target.value));
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const v=e.target.value.toLowerCase();const n=Object.keys(BB).find(k=>k.toLowerCase()===v)||Object.keys(BB).find(k=>k.toLowerCase().startsWith(v));if(n)select(n)}});
+$('#limpa').addEventListener('click',clearSel);
+/* botao do meio: girar e inclinar (estilo city builder) */
+{const cv=map.getCanvasContainer();let mid=null;
+ cv.addEventListener('mousedown',e=>{if(e.button!==1)return;e.preventDefault();mid={x:e.clientX,y:e.clientY,b:map.getBearing(),p:map.getPitch()};cv.style.cursor='grabbing'});
+ window.addEventListener('mousemove',e=>{if(!mid)return;map.jumpTo({bearing:mid.b+(e.clientX-mid.x)*.35,pitch:Math.max(0,Math.min(75,mid.p-(e.clientY-mid.y)*.25))})});
+ window.addEventListener('mouseup',e=>{if(e.button===1&&mid){mid=null;cv.style.cursor=''}});
+ cv.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});}
+$('#sliders').addEventListener('input',e=>{const k=e.target.id.slice(2);W[k]=+e.target.value;$('#v-'+k).textContent=W[k]+'%';recompute()});
+$('#reset').addEventListener('click',()=>{W={...W0};SL.forEach(([k])=>{$('#w-'+k).value=W[k];$('#v-'+k).textContent=W[k]+'%'});recompute()});
+const fold=(p,t,on)=>{$(p).classList.toggle('col',on);$(t).classList.toggle('on',on)};
+$('#hideR').addEventListener('click',()=>fold('#right','#tabR',true));
+$('#tabR').addEventListener('click',()=>fold('#right','#tabR',false));
+$('#hideL').addEventListener('click',()=>fold('#left','#tabL',true));
+$('#tabL').addEventListener('click',()=>fold('#left','#tabL',false));
+const VIEW0={center:[-44.095,-22.515],zoom:12.6,pitch:58,bearing:-24};
+function enter(){$('#intro').classList.add('off');if(!enter.done){count();enter.done=1}map.flyTo({...VIEW0,duration:3200})}
+$('#home').addEventListener('click',()=>{endTour();clearSel();show('pot');fold('#right','#tabR',false);fold('#left','#tabL',false);map.jumpTo({center:[-44.10,-22.52],zoom:11.3,pitch:55,bearing:-18});$('#intro').classList.remove('off')});
+const MOUSE=(b)=>`<svg width="34" height="46" viewBox="0 0 34 46"><rect x="2" y="2" width="30" height="42" rx="15" fill="none" stroke="#E6EEEC" stroke-width="2"/><line x1="17" y1="2" x2="17" y2="18" stroke="#E6EEEC" stroke-width="2"/>${b==='l'?'<path class="hl" d="M3 17V16A14 14 0 0 1 16 3V17Z"/>':''}${b==='w'?'<rect class="hl" x="14" y="7" width="6" height="10" rx="3"/>':''}${b==='m'?'<rect class="hl" x="13" y="6" width="8" height="12" rx="4"/>':''}</svg>`;
+const STEPS=[
+ {t:'Bem-vindo ao geoportal',p:'Em um minuto você aprende a explorar o estudo: navegar em 3D, trocar cenários, ver qualquer bairro e testar o índice.'},
+ {el:'#map',pad:-120,t:'Como mover o mapa',p:'No celular: um dedo move, dois dedos dão zoom e giram.',html:`<div class="mice"><div>${MOUSE('l')}Segure o botão esquerdo e arraste para <b>mover</b></div><div>${MOUSE('w')}Gire a roda para <b>aproximar</b> ou afastar</div><div>${MOUSE('m')}Segure a roda (botão do meio) e arraste para <b>girar e inclinar</b></div></div>`,go:()=>{map.easeTo({bearing:map.getBearing()+70,pitch:45,duration:3500})}},
+ {el:'#tabs',t:'Cinco cenários',p:'Troque entre potencial em 3D, tempo a pé até a academia, renda, concorrência e fluxo de pessoas.',go:()=>show('tempo')},
+ {el:'#info',t:'Leitura e legenda',p:'Cada cenário traz uma explicação curta e a legenda das cores.',go:()=>show('pot')},
+ {el:'#rank',t:'Ranking de bairros',p:'Clique num bairro para voar até ele: ele acende no mapa e o cartão abaixo mostra seus números.',go:()=>select(RK[0].b)},
+ {el:'#busca',t:'Qualquer bairro da cidade',p:'Digite ou escolha um bairro para destacá-lo. Clicar direto no mapa também funciona. "Limpar" desfaz o destaque.'},
+ {el:'#sim',t:'Simulador do índice',p:'Arraste os pesos dos critérios: o índice e o ranking se recalculam na hora.'},
+ {el:'#hideR',pad:8,t:'Mais espaço para o mapa',p:'Recolha os painéis por estes botões. As abas nas bordas trazem os painéis de volta.'},
+ {el:'#home',pad:6,t:'Voltar ao início',p:'Este botão volta à capa, onde você pode rever este tutorial quando quiser.'},
+];
+let TI=-1;
+function place(){const st=STEPS[TI],sp=$('#spot'),tp=$('#tip');
+ tp.innerHTML=`<div class="st">Passo ${TI+1} de ${STEPS.length}</div><h3>${st.t}</h3>${st.html||''}<p>${st.p}</p><div class="nav">${TI<STEPS.length-1?'<button class="sk" id="tsk">Pular tutorial</button>':'<span></span>'}<span>${TI>0?'<button id="tpv">Anterior</button> ':''}<button class="nx" id="tnx">${TI===STEPS.length-1?'Começar a explorar':'Próximo'}</button></span></div>`;
+ tp.style.display='block';const W=innerWidth,Hh=innerHeight,tw=tp.offsetWidth,th=tp.offsetHeight;
+ if(st.el){const r=$(st.el).getBoundingClientRect(),pd=st.pad??8;
+  const R={l:r.left-pd,t:r.top-pd,w:r.width+2*pd,h:r.height+2*pd};
+  Object.assign(sp.style,{display:'block',left:R.l+'px',top:R.t+'px',width:R.w+'px',height:R.h+'px'});
+  let x,y;if(st.el==='#map'){x=(W-tw)/2;y=Hh-th-60}
+  else if(R.l+R.w+tw+24<W){x=R.l+R.w+16;y=R.t}else if(R.l-tw-16>0){x=R.l-tw-16;y=R.t}else{x=(W-tw)/2;y=R.t+R.h+12}
+  tp.style.left=Math.max(16,Math.min(W-tw-16,x))+'px';tp.style.top=Math.max(16,Math.min(Hh-th-16,y))+'px'}
+ else{sp.style.display='block';Object.assign(sp.style,{left:W/2+'px',top:Hh/2+'px',width:'0px',height:'0px'});tp.style.left=(W-tw)/2+'px';tp.style.top=(Hh-th)/2+'px'}
+ $('#tnx').onclick=()=>step(1);if($('#tsk'))$('#tsk').onclick=endTour;if($('#tpv'))$('#tpv').onclick=()=>step(-1)}
+function step(d){TI+=d;if(TI>=STEPS.length){endTour();return}const st=STEPS[TI];if(st.go)st.go();setTimeout(place,st.go?350:0)}
+function endTour(){TI=-1;$('#spot').style.display='none';$('#tip').style.display='none'}
+addEventListener('resize',()=>{if(TI>=0)place()});
+addEventListener('keydown',e=>{if(TI<0)return;if(e.key==='Escape')endTour();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft'&&TI>0)step(-1)});
+$('#tut').addEventListener('click',()=>{enter();fold('#right','#tabR',false);fold('#left','#tabL',false);setTimeout(()=>{TI=-1;step(1)},1200)});
+$('#go').addEventListener('click',enter);
+}
+</script>
+</body>
+</html>
