@@ -2,7 +2,7 @@
 
 Geoportal interativo do estudo de localização para uma nova academia em Volta Redonda (RJ).
 
-**Acesse:** https://brunoasrocha.github.io/geoportal-academias-vr/
+**Acesse:** https://bs-territorial.github.io/geoportal-academias-vr/
 
 - Dados: IBGE, Censo Demográfico 2022; sistema viário © colaboradores do OpenStreetMap; levantamento BS Territorial (2025).
 - Mapa: MapLibre GL JS.
